@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modern Scientific Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Segoe UI"', 'system-ui', 'sans-serif'],
+            mono: ['"Cascadia Code"', '"SF Mono"', 'Consolas', 'monospace'],
+          },
+          boxShadow: {
+            glass: '0 8px 32px rgba(0, 0, 0, 0.37), inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+            glow: '0 0 28px rgba(255, 107, 107, 0.25), 0 0 20px rgba(74, 222, 128, 0.2)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --strawberry: #ff6b8a;
+      --strawberry-deep: #e84a6f;
+      --green: #4ade80;
+      --green-deep: #22c55e;
+      --orange: #fb923c;
+      --orange-deep: #f97316;
+      --blend-mid: #ff9f6b;
+      --accent: var(--blend-mid);
+      --glass-bg: rgba(18, 10, 14, 0.78);
+      --glass-border: rgba(255, 160, 120, 0.14);
+      --text-muted: #c4b5a8;
+      --text-soft: #fde8d8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background:
+        radial-gradient(ellipse 90% 70% at 8% -10%, rgba(255, 107, 138, 0.28) 0%, transparent 55%),
+        radial-gradient(ellipse 80% 60% at 92% 15%, rgba(251, 146, 60, 0.22) 0%, transparent 50%),
+        radial-gradient(ellipse 85% 65% at 50% 105%, rgba(74, 222, 128, 0.18) 0%, transparent 55%),
+        linear-gradient(165deg, #1a0c12 0%, #141a10 42%, #0c1210 100%);
+      min-height: 100vh;
+    }
+
+    .title-gradient {
+      background: linear-gradient(90deg, var(--strawberry) 0%, var(--orange) 50%, var(--green) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .subtitle-blend {
+      color: var(--text-muted);
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.37), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .calc-btn {
+      transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .calc-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .calc-btn:active:not(:disabled) {
+      transform: scale(0.94) translateY(0);
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .calc-btn.accent {
+      background: linear-gradient(145deg, var(--strawberry-deep), var(--orange-deep), var(--green-deep));
+      color: white;
+      border-color: rgba(255, 180, 140, 0.2);
+    }
+
+    .calc-btn.accent:hover:not(:disabled) {
+      background: linear-gradient(145deg, var(--strawberry), var(--orange), var(--green));
+      box-shadow: 0 4px 20px rgba(255, 107, 107, 0.35), 0 4px 16px rgba(74, 222, 128, 0.25);
+    }
+
+    .calc-btn.equals-btn {
+      background: linear-gradient(180deg, var(--orange-deep) 0%, var(--strawberry-deep) 45%, var(--green-deep) 100%) !important;
+    }
+
+    .calc-btn.equals-btn:hover:not(:disabled) {
+      background: linear-gradient(180deg, var(--orange) 0%, var(--strawberry) 45%, var(--green) 100%) !important;
+      box-shadow: 0 6px 24px rgba(251, 146, 60, 0.4), 0 4px 16px rgba(255, 107, 138, 0.3);
+    }
+
+    .btn-sci-fn {
+      color: #a7f3c8;
+      background: rgba(74, 222, 128, 0.08);
+    }
+
+    .btn-sci-fn:hover:not(:disabled) {
+      background: rgba(74, 222, 128, 0.18);
+      color: #d1fae5;
+    }
+
+    .btn-clear {
+      background: rgba(255, 107, 138, 0.18) !important;
+      color: #ffb3c6 !important;
+    }
+
+    .btn-clear:hover:not(:disabled) {
+      background: rgba(255, 107, 138, 0.3) !important;
+    }
+
+    .icon-blend {
+      color: var(--orange);
+    }
+
+    .memory-badge {
+      color: var(--strawberry);
+    }
+
+    .angle-active {
+      background: linear-gradient(135deg, rgba(255, 107, 138, 0.35), rgba(251, 146, 60, 0.3), rgba(74, 222, 128, 0.3));
+      color: var(--text-soft);
+      border-color: rgba(255, 180, 120, 0.45);
+    }
+
+    .nav-tab {
+      transition: all 0.2s ease;
+    }
+
+    .nav-tab.active {
+      background: linear-gradient(135deg, rgba(255, 107, 138, 0.22), rgba(251, 146, 60, 0.2), rgba(74, 222, 128, 0.18));
+      color: var(--text-soft);
+      border-color: rgba(255, 170, 110, 0.45);
+      box-shadow: 0 0 22px rgba(255, 107, 107, 0.15), 0 0 18px rgba(74, 222, 128, 0.12);
+    }
+
+    .mode-panel { display: none; }
+    .mode-panel.active { display: block; }
+
+    .display-history {
+      font-variant-numeric: tabular-nums;
+      word-break: break-all;
+    }
+
+    .display-main {
+      font-variant-numeric: tabular-nums;
+      word-break: break-all;
+    }
+
+    select, input[type="number"], input[type="text"] {
+      background: rgba(20, 12, 16, 0.65);
+      border: 1px solid rgba(255, 160, 120, 0.15);
+      color: #f5ebe0;
+    }
+
+    select:focus, input:focus {
+      outline: none;
+      border-color: var(--orange);
+      box-shadow: 0 0 0 2px rgba(255, 107, 138, 0.25), 0 0 0 4px rgba(74, 222, 128, 0.12);
+    }
+
+    .display-glow {
+      text-shadow: 0 0 24px rgba(251, 146, 60, 0.15);
+    }
+
+    .formula-accent strong {
+      color: var(--orange);
+    }
+
+    @media (max-width: 400px) {
+      .calc-btn { font-size: 0.8rem; padding: 0.65rem 0.25rem; }
+    }
+  </style>
+</head>
+<body class="font-display text-[#f5ebe0] antialiased">
+  <div class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+    <header class="text-center mb-6 sm:mb-8">
+      <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight title-gradient">
+        Modern Calculator
+      </h1>
+      <p class="text-sm subtitle-blend mt-1">Scientific · Currency · Temperature</p>
+    </header>
+
+    <main class="w-full max-w-md sm:max-w-lg glass-panel rounded-3xl overflow-hidden ring-1 ring-[rgba(255,160,120,0.12)]">
+      <!-- Navigation -->
+      <nav class="flex gap-1 p-2 border-b border-white/10 bg-black/20" role="tablist" aria-label="Calculator modes">
+        <button type="button" class="nav-tab active flex-1 py-2.5 px-3 text-sm font-medium rounded-xl border border-transparent text-[#a8a29e]" data-mode="scientific" role="tab" aria-selected="true">
+          Scientific
+        </button>
+        <button type="button" class="nav-tab flex-1 py-2.5 px-3 text-sm font-medium rounded-xl border border-transparent text-[#a8a29e]" data-mode="currency" role="tab" aria-selected="false">
+          Currency
+        </button>
+        <button type="button" class="nav-tab flex-1 py-2.5 px-3 text-sm font-medium rounded-xl border border-transparent text-[#a8a29e]" data-mode="temperature" role="tab" aria-selected="false">
+          Temperature
+        </button>
+      </nav>
+
+      <!-- Scientific Mode -->
+      <section id="panel-scientific" class="mode-panel active p-4 sm:p-5" role="tabpanel">
+        <!-- Dual-line display -->
+        <div class="glass-panel rounded-2xl p-4 mb-4 min-h-[5.5rem] flex flex-col justify-end bg-black/30">
+          <div id="display-history" class="display-history text-right text-sm text-[#c4b5a8] min-h-[1.25rem] mb-1" aria-live="polite"></div>
+          <div id="display-main" class="display-main display-glow text-right text-3xl sm:text-4xl font-light text-[#fff5eb] tracking-wide min-h-[2.5rem]" aria-live="polite">0</div>
+        </div>
+
+        <!-- Angle mode toggle -->
+        <div class="flex justify-between items-center mb-3 text-xs text-[#a8a29e]">
+          <span id="memory-indicator" class="memory-badge hidden font-semibold">M</span>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" id="btn-deg" class="angle-toggle angle-active px-3 py-1 rounded-lg text-xs font-medium">DEG</button>
+            <button type="button" id="btn-rad" class="angle-toggle px-3 py-1 rounded-lg bg-white/5 text-[#a8a29e] border border-white/10 text-xs font-medium">RAD</button>
+          </div>
+        </div>
+
+        <!-- Button grid -->
+        <div id="calc-grid" class="grid grid-cols-5 gap-1.5 sm:gap-2 text-sm sm:text-base"></div>
+      </section>
+
+      <!-- Currency Mode -->
+      <section id="panel-currency" class="mode-panel p-4 sm:p-6" role="tabpanel">
+        <h2 class="text-lg font-medium text-white/90 mb-4">Currency Converter</h2>
+        <p class="text-xs text-[#a8a29e] mb-4">Rates are baseline fallbacks. Connect an API for live data.</p>
+
+        <div class="space-y-4">
+          <div>
+            <label for="currency-from" class="block text-xs text-[#c4b5a8] mb-1.5">From</label>
+            <div class="flex gap-2">
+              <select id="currency-from" class="flex-1 rounded-xl px-3 py-2.5 text-sm"></select>
+              <input type="number" id="currency-from-amount" value="1" min="0" step="any" class="w-28 rounded-xl px-3 py-2.5 text-sm text-right font-mono" />
+            </div>
+          </div>
+
+          <button type="button" id="currency-swap" class="mx-auto flex items-center justify-center w-10 h-10 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 calc-btn" title="Swap currencies" aria-label="Swap currencies">
+            <svg class="w-5 h-5 icon-blend" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
+          </button>
+
+          <div>
+            <label for="currency-to" class="block text-xs text-[#c4b5a8] mb-1.5">To</label>
+            <div class="flex gap-2">
+              <select id="currency-to" class="flex-1 rounded-xl px-3 py-2.5 text-sm"></select>
+              <input type="number" id="currency-to-amount" value="" min="0" step="any" class="w-28 rounded-xl px-3 py-2.5 text-sm text-right font-mono" />
+            </div>
+          </div>
+        </div>
+
+        <p id="currency-rate-info" class="mt-4 text-xs text-center text-[#a8a29e]"></p>
+      </section>
+
+      <!-- Temperature Mode -->
+      <section id="panel-temperature" class="mode-panel p-4 sm:p-6" role="tabpanel">
+        <h2 class="text-lg font-medium text-white/90 mb-4">Temperature Converter</h2>
+
+        <div class="space-y-4">
+          <div>
+            <label for="temp-a-unit" class="block text-xs text-[#c4b5a8] mb-1.5">Value A</label>
+            <div class="flex gap-2">
+              <input type="number" id="temp-a-value" value="0" step="any" class="flex-1 rounded-xl px-3 py-2.5 text-sm font-mono" />
+              <select id="temp-a-unit" class="w-24 rounded-xl px-2 py-2.5 text-sm">
+                <option value="C">°C</option>
+                <option value="F">°F</option>
+                <option value="K">K</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="button" id="temp-swap" class="mx-auto flex items-center justify-center w-10 h-10 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 calc-btn" title="Swap units" aria-label="Swap units">
+            <svg class="w-5 h-5 icon-blend" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
+          </button>
+
+          <div>
+            <label for="temp-b-unit" class="block text-xs text-[#c4b5a8] mb-1.5">Value B</label>
+            <div class="flex gap-2">
+              <input type="number" id="temp-b-value" value="32" step="any" class="flex-1 rounded-xl px-3 py-2.5 text-sm font-mono" />
+              <select id="temp-b-unit" class="w-24 rounded-xl px-2 py-2.5 text-sm">
+                <option value="C">°C</option>
+                <option value="F" selected>°F</option>
+                <option value="K">K</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 glass-panel formula-accent rounded-xl p-3 text-xs text-[#c4b5a8] space-y-1 bg-black/20">
+          <p><strong>°F</strong> = °C × 9/5 + 32</p>
+          <p><strong>K</strong> = °C + 273.15</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="mt-6 text-xs text-[#78716c]">Production-ready · Vanilla JS · PEMDAS evaluation</footer>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       MATH UTILITIES — Core mathematical functions (no DOM dependencies)
+       ========================================================================== */
+
+    const MathUtils = {
+      DEG: 'DEG',
+      RAD: 'RAD',
+
+      toRadians(deg) {
+        return (deg * Math.PI) / 180;
+      },
+
+      toDegrees(rad) {
+        return (rad * 180) / Math.PI;
+      },
+
+      factorial(n) {
+        if (n < 0 || !Number.isInteger(n)) return NaN;
+        if (n > 170) return Infinity;
+        let result = 1;
+        for (let i = 2; i <= n; i++) result *= i;
+        return result;
+      },
+
+      /** Convert value between temperature units. Returns null if invalid. */
+      convertTemperature(value, fromUnit, toUnit) {
+        if (value === '' || value === null || Number.isNaN(Number(value))) return null;
+        const v = Number(value);
+        if (fromUnit === toUnit) return v;
+
+        let celsius;
+        switch (fromUnit) {
+          case 'C':
+            celsius = v;
+            break;
+          case 'F':
+            celsius = ((v - 32) * 5) / 9;
+            break;
+          case 'K':
+            celsius = v - 273.15;
+            break;
+          default:
+            return null;
+        }
+
+        switch (toUnit) {
+          case 'C':
+            return celsius;
+          case 'F':
+            return (celsius * 9) / 5 + 32;
+          case 'K':
+            return celsius + 273.15;
+          default:
+            return null;
+        }
+      },
+    };
+
+    /* ==========================================================================
+       EXPRESSION PARSER — Tokenize, shunting-yard, RPN evaluate (PEMDAS)
+       ========================================================================== */
+
+    const ExpressionEngine = {
+      angleMode: MathUtils.DEG,
+
+      FUNCTIONS: {
+        sin: { arity: 1, trig: true },
+        cos: { arity: 1, trig: true },
+        tan: { arity: 1, trig: true },
+        asin: { arity: 1, inverseTrig: true },
+        acos: { arity: 1, inverseTrig: true },
+        atan: { arity: 1, inverseTrig: true },
+        log: { arity: 1 },
+        ln: { arity: 1 },
+        sqrt: { arity: 1 },
+        fact: { arity: 1, postfix: true },
+      },
+
+      CONSTANTS: { pi: Math.PI, e: Math.E },
+
+      OPERATORS: {
+        '+': { precedence: 1, assoc: 'L', eval: (a, b) => a + b },
+        '-': { precedence: 1, assoc: 'L', eval: (a, b) => a - b },
+        '×': { precedence: 2, assoc: 'L', eval: (a, b) => a * b },
+        '*': { precedence: 2, assoc: 'L', eval: (a, b) => a * b },
+        '÷': { precedence: 2, assoc: 'L', eval: (a, b) => a / b },
+        '/': { precedence: 2, assoc: 'L', eval: (a, b) => a / b },
+        '^': { precedence: 3, assoc: 'R', eval: (a, b) => Math.pow(a, b) },
+        '%': { precedence: 2, assoc: 'L', eval: (a, b) => a % b },
+      },
+
+      /** Normalize display symbols to parser tokens */
+      normalize(expr) {
+        return expr
+          .replace(/÷/g, '/')
+          .replace(/×/g, '*')
+          .replace(/−/g, '-')
+          .replace(/π/g, 'pi')
+          .replace(/√\(/g, 'sqrt(')
+          .replace(/√(\d)/g, 'sqrt($1')
+          .replace(/(\d)!/g, '$1fact')
+          .replace(/(\))!/g, '$1fact')
+          .trim();
+      },
+
+      tokenize(expr) {
+        const tokens = [];
+        let i = 0;
+        const s = this.normalize(expr);
+
+        while (i < s.length) {
+          const ch = s[i];
+
+          if (/\s/.test(ch)) {
+            i++;
+            continue;
+          }
+
+          if (/[\d.]/.test(ch)) {
+            let num = '';
+            while (i < s.length && /[\d.eE+-]/.test(s[i])) {
+              if ((s[i] === '+' || s[i] === '-') && s[i - 1] && /[eE]/.test(s[i - 1])) {
+                num += s[i++];
+              } else if (/[\d.]/.test(s[i])) {
+                num += s[i++];
+              } else break;
+            }
+            tokens.push({ type: 'number', value: parseFloat(num) });
+            continue;
+          }
+
+          if (/[a-z]/i.test(ch)) {
+            let name = '';
+            while (i < s.length && /[a-z]/i.test(s[i])) name += s[i++];
+            if (name === 'fact') {
+              tokens.push({ type: 'operator', value: '!' });
+            } else {
+              tokens.push({ type: name in this.CONSTANTS ? 'constant' : 'function', value: name });
+            }
+            continue;
+          }
+
+          if (ch === '(' || ch === ')') {
+            tokens.push({ type: ch === '(' ? 'lparen' : 'rparen' });
+            i++;
+            continue;
+          }
+
+          if (ch === '!') {
+            tokens.push({ type: 'operator', value: '!' });
+            i++;
+            continue;
+          }
+
+          if ('+-*/^%'.includes(ch)) {
+            const prev = tokens[tokens.length - 1];
+            const isUnary =
+              ch === '-' &&
+              (!prev ||
+                prev.type === 'operator' ||
+                prev.type === 'lparen' ||
+                prev.type === 'function' ||
+                prev.type === 'unary');
+            if (isUnary) {
+              tokens.push({ type: 'unary', value: '-' });
+            } else {
+              tokens.push({ type: 'operator', value: ch });
+            }
+            i++;
+            continue;
+          }
+
+          throw new Error('Invalid character: ' + ch);
+        }
+
+        return tokens;
+      },
+
+      toRPN(tokens) {
+        const output = [];
+        const stack = [];
+
+        for (let t = 0; t < tokens.length; t++) {
+          const token = tokens[t];
+
+          if (token.type === 'number' || token.type === 'constant') {
+            output.push(token);
+            const hasOpenParen = stack.some((t) => t.type === 'lparen');
+            if (stack.length && stack[stack.length - 1].type === 'unary' && !hasOpenParen) {
+              output.push(stack.pop());
+            }
+          } else if (token.type === 'unary') {
+            stack.push(token);
+          } else if (token.type === 'function') {
+            stack.push(token);
+          } else if (token.type === 'operator' && token.value === '!') {
+            output.push({ type: 'function', value: 'fact' });
+          } else if (token.type === 'operator') {
+            const o1 = token.value;
+            while (stack.length) {
+              const top = stack[stack.length - 1];
+              if (top.type !== 'operator') break;
+              const o2 = top.value;
+              const p1 = this.OPERATORS[o1]?.precedence ?? 0;
+              const p2 = this.OPERATORS[o2]?.precedence ?? 0;
+              const assoc = this.OPERATORS[o1]?.assoc ?? 'L';
+              if (
+                (assoc === 'L' && p1 <= p2) ||
+                (assoc === 'R' && p1 < p2)
+              ) {
+                output.push(stack.pop());
+              } else break;
+            }
+            stack.push(token);
+          } else if (token.type === 'lparen') {
+            stack.push(token);
+          } else if (token.type === 'rparen') {
+            while (stack.length && stack[stack.length - 1].type !== 'lparen') {
+              output.push(stack.pop());
+            }
+            if (!stack.length) throw new Error('Mismatched parentheses');
+            stack.pop();
+            if (stack.length && stack[stack.length - 1].type === 'function') {
+              output.push(stack.pop());
+            }
+            while (stack.length && stack[stack.length - 1].type === 'unary') {
+              output.push(stack.pop());
+            }
+          }
+        }
+
+        while (stack.length) {
+          const top = stack.pop();
+          if (top.type === 'lparen' || top.type === 'rparen') {
+            throw new Error('Mismatched parentheses');
+          }
+          output.push(top);
+        }
+
+        return output;
+      },
+
+      applyFunction(name, x) {
+        const fn = this.FUNCTIONS[name];
+        if (!fn) return NaN;
+
+        if (fn.trig) {
+          const rad = this.angleMode === MathUtils.DEG ? MathUtils.toRadians(x) : x;
+          switch (name) {
+            case 'sin': return Math.sin(rad);
+            case 'cos': return Math.cos(rad);
+            case 'tan': return Math.tan(rad);
+          }
+        }
+
+        if (fn.inverseTrig) {
+          let result;
+          switch (name) {
+            case 'asin': result = Math.asin(x); break;
+            case 'acos': result = Math.acos(x); break;
+            case 'atan': result = Math.atan(x); break;
+          }
+          return this.angleMode === MathUtils.DEG ? MathUtils.toDegrees(result) : result;
+        }
+
+        switch (name) {
+          case 'log': return Math.log10(x);
+          case 'ln': return Math.log(x);
+          case 'sqrt': return x < 0 ? NaN : Math.sqrt(x);
+          case 'fact': return MathUtils.factorial(x);
+          default: return NaN;
+        }
+      },
+
+      evaluateRPN(rpn) {
+        const stack = [];
+
+        for (const token of rpn) {
+          if (token.type === 'number') {
+            stack.push(token.value);
+          } else if (token.type === 'constant') {
+            stack.push(this.CONSTANTS[token.value]);
+          } else if (token.type === 'unary') {
+            if (stack.length < 1) throw new Error('Invalid expression');
+            stack.push(-stack.pop());
+          } else if (token.type === 'function') {
+            if (stack.length < 1) throw new Error('Invalid expression');
+            const x = stack.pop();
+            const result = this.applyFunction(token.value, x);
+            if (Number.isNaN(result)) throw new Error('Math error');
+            stack.push(result);
+          } else if (token.type === 'operator') {
+            if (stack.length < 2) throw new Error('Invalid expression');
+            const b = stack.pop();
+            const a = stack.pop();
+            const op = this.OPERATORS[token.value];
+            if (!op) throw new Error('Unknown operator');
+            if (token.value === '/' || token.value === '÷') {
+              if (b === 0) throw new Error('Division by zero');
+            }
+            const result = op.eval(a, b);
+            if (!Number.isFinite(result)) throw new Error('Math error');
+            stack.push(result);
+          }
+        }
+
+        if (stack.length !== 1) throw new Error('Invalid expression');
+        return stack[0];
+      },
+
+      evaluate(expr) {
+        if (!expr || !expr.trim()) return 0;
+        const tokens = this.tokenize(expr);
+        const rpn = this.toRPN(tokens);
+        return this.evaluateRPN(rpn);
+      },
+
+      formatResult(num) {
+        if (!Number.isFinite(num)) return 'Error';
+        const str = Number(num.toPrecision(12)).toString();
+        return str.length > 14 ? num.toExponential(6) : str;
+      },
+    };
+
+    /* ==========================================================================
+       CURRENCY — Rates, conversion, API placeholder
+       ========================================================================== */
+
+    const CurrencyService = {
+      /** Baseline rates relative to USD (fallback when API unavailable) */
+      FALLBACK_RATES: {
+        USD: 1,
+        EUR: 0.923,
+        GBP: 0.791,
+        JPY: 156.8,
+        CAD: 1.364,
+        AUD: 1.538,
+        GHC: 14.25,
+        INR: 83.45,
+      },
+
+      rates: null,
+      baseCurrency: 'USD',
+
+      init() {
+        this.rates = { ...this.FALLBACK_RATES };
+      },
+
+      /**
+       * PLACEHOLDER: Fetch live exchange rates from an external API.
+       * Example integration with ExchangeRate-API:
+       *
+       * async function fetchLiveRates() {
+       *   const API_KEY = 'YOUR_API_KEY';
+       *   const response = await fetch(
+       *     `https://v6.exchangerate-api.com/v6/${API_KEY}/latest/USD`
+       *   );
+       *   if (!response.ok) throw new Error('Failed to fetch rates');
+       *   const data = await response.json();
+       *   return data.conversion_rates; // { EUR: 0.92, GBP: 0.79, ... }
+       * }
+       *
+       * Call this on app load and assign to CurrencyService.rates
+       */
+      async fetchLiveRates() {
+        // Uncomment and configure when API key is available:
+        // try {
+        //   const liveRates = await fetchLiveRates();
+        //   this.rates = { ...this.FALLBACK_RATES, ...liveRates };
+        //   return true;
+        // } catch (err) {
+        //   console.warn('Using fallback rates:', err);
+        //   return false;
+        // }
+        return false;
+      },
+
+      getCurrencies() {
+        return Object.keys(this.rates).sort();
+      },
+
+      /** Convert amount from one currency to another via USD base */
+      convert(amount, fromCode, toCode) {
+        if (fromCode === toCode) return amount;
+        const fromRate = this.rates[fromCode];
+        const toRate = this.rates[toCode];
+        if (!fromRate || !toRate) return NaN;
+        const inBase = amount / fromRate;
+        return inBase * toRate;
+      },
+
+      getRateLabel(fromCode, toCode) {
+        const rate = this.convert(1, fromCode, toCode);
+        return `1 ${fromCode} = ${this.formatAmount(rate)} ${toCode}`;
+      },
+
+      formatAmount(n) {
+        if (Number.isNaN(n)) return '—';
+        return Number(n.toFixed(6)).toString();
+      },
+    };
+
+    /* ==========================================================================
+       SCIENTIFIC CALCULATOR — State & UI logic
+       ========================================================================== */
+
+    const ScientificCalculator = {
+      expression: '',
+      lastResult: null,
+      justEvaluated: false,
+      memory: 0,
+      memoryActive: false,
+
+      elements: {
+        history: null,
+        main: null,
+        grid: null,
+        memoryIndicator: null,
+        btnDeg: null,
+        btnRad: null,
+      },
+
+      buttonLayout: [
+        { label: 'MC', action: 'memoryClear', class: 'bg-white/5 text-[#ffb3c6]' },
+        { label: 'MR', action: 'memoryRecall', class: 'bg-white/5 text-[#ffb3c6]' },
+        { label: 'M+', action: 'memoryAdd', class: 'bg-white/5 text-[#ffb3c6]' },
+        { label: 'M−', action: 'memorySub', class: 'bg-white/5 text-[#ffb3c6]' },
+        { label: '⌫', action: 'backspace', class: 'bg-white/5 text-[#ffd4a8]' },
+
+        { label: 'sin', action: 'func', value: 'sin(', class: 'btn-sci-fn text-xs' },
+        { label: 'cos', action: 'func', value: 'cos(', class: 'btn-sci-fn text-xs' },
+        { label: 'tan', action: 'func', value: 'tan(', class: 'btn-sci-fn text-xs' },
+        { label: 'π', action: 'constant', value: 'π', class: 'btn-sci-fn' },
+        { label: 'C', action: 'clear', class: 'btn-clear' },
+
+        { label: 'asin', action: 'func', value: 'asin(', class: 'btn-sci-fn text-xs' },
+        { label: 'acos', action: 'func', value: 'acos(', class: 'btn-sci-fn text-xs' },
+        { label: 'atan', action: 'func', value: 'atan(', class: 'btn-sci-fn text-xs' },
+        { label: 'e', action: 'constant', value: 'e', class: 'btn-sci-fn' },
+        { label: '(', action: 'insert', value: '(', class: 'bg-white/5' },
+
+        { label: 'log', action: 'func', value: 'log(', class: 'btn-sci-fn text-xs' },
+        { label: 'ln', action: 'func', value: 'ln(', class: 'btn-sci-fn text-xs' },
+        { label: '√', action: 'func', value: '√(', class: 'btn-sci-fn' },
+        { label: 'x²', action: 'square', class: 'btn-sci-fn text-xs' },
+        { label: ')', action: 'insert', value: ')', class: 'bg-white/5' },
+
+        { label: 'xʸ', action: 'insert', value: '^', class: 'btn-sci-fn text-xs' },
+        { label: 'n!', action: 'factorial', class: 'btn-sci-fn text-xs' },
+        { label: '%', action: 'percent', class: 'btn-sci-fn' },
+        { label: '±', action: 'negate', class: 'btn-sci-fn' },
+        { label: '÷', action: 'operator', value: '÷', class: 'accent' },
+
+        { label: '7', action: 'digit', value: '7' },
+        { label: '8', action: 'digit', value: '8' },
+        { label: '9', action: 'digit', value: '9' },
+        { label: '×', action: 'operator', value: '×', class: 'accent' },
+        { label: '−', action: 'operator', value: '−', class: 'accent' },
+
+        { label: '4', action: 'digit', value: '4' },
+        { label: '5', action: 'digit', value: '5' },
+        { label: '6', action: 'digit', value: '6' },
+        { label: '+', action: 'operator', value: '+', class: 'accent' },
+        { label: '=', action: 'equals', class: 'accent equals-btn row-span-2', rowSpan: 2 },
+
+        { label: '1', action: 'digit', value: '1' },
+        { label: '2', action: 'digit', value: '2' },
+        { label: '3', action: 'digit', value: '3' },
+        { label: '0', action: 'digit', value: '0', colSpan: 2 },
+        { label: '.', action: 'decimal', value: '.' },
+      ],
+
+      init() {
+        this.elements.history = document.getElementById('display-history');
+        this.elements.main = document.getElementById('display-main');
+        this.elements.grid = document.getElementById('calc-grid');
+        this.elements.memoryIndicator = document.getElementById('memory-indicator');
+        this.elements.btnDeg = document.getElementById('btn-deg');
+        this.elements.btnRad = document.getElementById('btn-rad');
+
+        this.renderButtons();
+        this.updateDisplay();
+        this.bindAngleToggle();
+      },
+
+      renderButtons() {
+        this.elements.grid.innerHTML = '';
+        this.buttonLayout.forEach((btn) => {
+          const el = document.createElement('button');
+          el.type = 'button';
+          el.textContent = btn.label;
+          el.className = [
+            'calc-btn rounded-xl py-3 font-medium text-white/90',
+            'bg-white/8 border border-white/5',
+            btn.class || '',
+          ].join(' ');
+          if (btn.colSpan) el.style.gridColumn = `span ${btn.colSpan}`;
+          if (btn.rowSpan) el.style.gridRow = `span ${btn.rowSpan}`;
+          el.dataset.action = btn.action;
+          if (btn.value) el.dataset.value = btn.value;
+          el.addEventListener('click', () => this.handleButton(btn));
+          this.elements.grid.appendChild(el);
+        });
+      },
+
+      bindAngleToggle() {
+        const updateToggle = () => {
+          const isDeg = ExpressionEngine.angleMode === MathUtils.DEG;
+          const activeCls = 'angle-toggle angle-active px-3 py-1 rounded-lg text-xs font-medium';
+          const idleCls = 'angle-toggle px-3 py-1 rounded-lg bg-white/5 text-[#a8a29e] border border-white/10 text-xs font-medium';
+          this.elements.btnDeg.className = isDeg ? activeCls : idleCls;
+          this.elements.btnRad.className = !isDeg ? activeCls : idleCls;
+        };
+
+        this.elements.btnDeg.addEventListener('click', () => {
+          ExpressionEngine.angleMode = MathUtils.DEG;
+          updateToggle();
+        });
+        this.elements.btnRad.addEventListener('click', () => {
+          ExpressionEngine.angleMode = MathUtils.RAD;
+          updateToggle();
+        });
+      },
+
+      getDisplayExpression() {
+        return this.expression || '0';
+      },
+
+      updateDisplay() {
+        this.elements.history.textContent = this.expression && this.justEvaluated
+          ? this.expression
+          : this.buildHistoryPreview();
+        this.elements.main.textContent = this.getCurrentLine();
+        this.elements.memoryIndicator.classList.toggle('hidden', !this.memoryActive);
+      },
+
+      buildHistoryPreview() {
+        if (!this.expression) return '';
+        return this.expression;
+      },
+
+      getCurrentLine() {
+        if (this.justEvaluated && this.lastResult !== null) {
+          return ExpressionEngine.formatResult(this.lastResult);
+        }
+        if (!this.expression) return '0';
+        const parts = this.expression.split(/[\+\−\×\÷\^]/);
+        const last = parts[parts.length - 1] || this.expression;
+        return last || '0';
+      },
+
+      handleButton(btn) {
+        if (this.justEvaluated && ['digit', 'decimal', 'func', 'constant', 'insert'].includes(btn.action)) {
+          this.expression = '';
+          this.justEvaluated = false;
+          this.lastResult = null;
+        }
+
+        switch (btn.action) {
+          case 'digit':
+            this.append(btn.value);
+            break;
+          case 'decimal':
+            this.appendDecimal();
+            break;
+          case 'operator':
+            this.appendOperator(btn.value);
+            break;
+          case 'func':
+            this.append(btn.value);
+            break;
+          case 'constant':
+            this.append(btn.value);
+            break;
+          case 'insert':
+            this.append(btn.value);
+            break;
+          case 'clear':
+            this.clear();
+            break;
+          case 'backspace':
+            this.backspace();
+            break;
+          case 'equals':
+            this.calculate();
+            break;
+          case 'negate':
+            this.negate();
+            break;
+          case 'percent':
+            this.applyPercent();
+            break;
+          case 'square':
+            this.append('^2');
+            break;
+          case 'factorial':
+            this.append('!');
+            break;
+          case 'memoryClear':
+            this.memory = 0;
+            this.memoryActive = false;
+            break;
+          case 'memoryRecall':
+            this.expression = String(this.memory);
+            this.justEvaluated = false;
+            break;
+          case 'memoryAdd':
+            this.updateMemory('add');
+            break;
+          case 'memorySub':
+            this.updateMemory('sub');
+            break;
+        }
+        this.updateDisplay();
+      },
+
+      append(str) {
+        this.justEvaluated = false;
+        if (this.expression === '0' && /^\d$/.test(str)) {
+          this.expression = str;
+        } else {
+          this.expression += str;
+        }
+      },
+
+      appendDecimal() {
+        this.justEvaluated = false;
+        const parts = this.expression.split(/[\+\−\×\÷\^\(\)]/);
+        const current = parts[parts.length - 1] || '';
+        if (!current.includes('.')) {
+          this.expression += current === '' ? '0.' : '.';
+        }
+      },
+
+      appendOperator(op) {
+        this.justEvaluated = false;
+        if (!this.expression) {
+          if (op === '−') this.expression = '−';
+          return;
+        }
+        const last = this.expression.slice(-1);
+        if ('+-−×÷^'.includes(last) || '+-−×÷^'.includes(this.expression.slice(-2, -1))) {
+          this.expression = this.expression.slice(0, -1) + op;
+        } else {
+          this.expression += op;
+        }
+      },
+
+      clear() {
+        this.expression = '';
+        this.lastResult = null;
+        this.justEvaluated = false;
+      },
+
+      backspace() {
+        if (this.justEvaluated) {
+          this.clear();
+          return;
+        }
+        const funcEnds = ['sin(', 'cos(', 'tan(', 'asin(', 'acos(', 'atan(', 'log(', 'ln(', 'sqrt('];
+        for (const f of funcEnds) {
+          if (this.expression.endsWith(f)) {
+            this.expression = this.expression.slice(0, -f.length);
+            return;
+          }
+        }
+        this.expression = this.expression.slice(0, -1);
+      },
+
+      negate() {
+        try {
+          const result = ExpressionEngine.evaluate(this.expression || '0');
+          this.expression = String(-result);
+          this.justEvaluated = false;
+        } catch {
+          /* ignore */
+        }
+      },
+
+      applyPercent() {
+        try {
+          const result = ExpressionEngine.evaluate(this.expression || '0') / 100;
+          this.expression = String(result);
+          this.justEvaluated = false;
+        } catch {
+          /* ignore */
+        }
+      },
+
+      calculate() {
+        if (!this.expression) return;
+        try {
+          let expr = this.expression.replace(/−/g, '-');
+          const result = ExpressionEngine.evaluate(expr);
+          this.lastResult = result;
+          this.elements.history.textContent = this.expression + ' =';
+          this.elements.main.textContent = ExpressionEngine.formatResult(result);
+          this.expression = ExpressionEngine.formatResult(result);
+          this.justEvaluated = true;
+        } catch (err) {
+          this.elements.main.textContent = 'Error';
+          this.elements.history.textContent = this.expression;
+          this.expression = '';
+          this.justEvaluated = false;
+        }
+      },
+
+      updateMemory(op) {
+        try {
+          const val = ExpressionEngine.evaluate(this.expression || '0');
+          if (op === 'add') this.memory += val;
+          else this.memory -= val;
+          this.memoryActive = true;
+        } catch {
+          /* ignore */
+        }
+      },
+    };
+
+    /* ==========================================================================
+       CURRENCY CONVERTER — UI & bidirectional logic
+       ========================================================================== */
+
+    const CurrencyConverter = {
+      activeField: 'from',
+      elements: {},
+
+      init() {
+        CurrencyService.init();
+
+        this.elements = {
+          fromSelect: document.getElementById('currency-from'),
+          toSelect: document.getElementById('currency-to'),
+          fromAmount: document.getElementById('currency-from-amount'),
+          toAmount: document.getElementById('currency-to-amount'),
+          rateInfo: document.getElementById('currency-rate-info'),
+          swapBtn: document.getElementById('currency-swap'),
+        };
+
+        this.populateSelects();
+        this.elements.fromSelect.value = 'USD';
+        this.elements.toSelect.value = 'EUR';
+        this.convertFromSource();
+        this.bindEvents();
+
+        CurrencyService.fetchLiveRates().then((updated) => {
+          if (updated) this.convertFromSource();
+        });
+      },
+
+      populateSelects() {
+        const codes = CurrencyService.getCurrencies();
+        const options = codes.map((c) => `<option value="${c}">${c}</option>`).join('');
+        this.elements.fromSelect.innerHTML = options;
+        this.elements.toSelect.innerHTML = options;
+      },
+
+      bindEvents() {
+        this.elements.fromAmount.addEventListener('input', () => {
+          this.activeField = 'from';
+          this.convertFromSource();
+        });
+        this.elements.toAmount.addEventListener('input', () => {
+          this.activeField = 'to';
+          this.convertToSource();
+        });
+        this.elements.fromSelect.addEventListener('change', () => this.convertFromSource());
+        this.elements.toSelect.addEventListener('change', () => this.convertFromSource());
+        this.elements.swapBtn.addEventListener('click', () => this.swap());
+      },
+
+      swap() {
+        const fCode = this.elements.fromSelect.value;
+        const tCode = this.elements.toSelect.value;
+        const fAmt = this.elements.fromAmount.value;
+        const tAmt = this.elements.toAmount.value;
+
+        this.elements.fromSelect.value = tCode;
+        this.elements.toSelect.value = fCode;
+        this.elements.fromAmount.value = tAmt;
+        this.activeField = 'from';
+        this.convertFromSource();
+      },
+
+      convertFromSource() {
+        const amount = parseFloat(this.elements.fromAmount.value);
+        const from = this.elements.fromSelect.value;
+        const to = this.elements.toSelect.value;
+
+        if (Number.isNaN(amount)) {
+          this.elements.toAmount.value = '';
+        } else {
+          const result = CurrencyService.convert(amount, from, to);
+          this.elements.toAmount.value = CurrencyService.formatAmount(result);
+        }
+        this.elements.rateInfo.textContent = CurrencyService.getRateLabel(from, to);
+      },
+
+      convertToSource() {
+        const amount = parseFloat(this.elements.toAmount.value);
+        const from = this.elements.fromSelect.value;
+        const to = this.elements.toSelect.value;
+
+        if (Number.isNaN(amount)) {
+          this.elements.fromAmount.value = '';
+        } else {
+          const result = CurrencyService.convert(amount, to, from);
+          this.elements.fromAmount.value = CurrencyService.formatAmount(result);
+        }
+        this.elements.rateInfo.textContent = CurrencyService.getRateLabel(from, to);
+      },
+    };
+
+    /* ==========================================================================
+       TEMPERATURE CONVERTER — Bidirectional real-time conversion
+       ========================================================================== */
+
+    const TemperatureConverter = {
+      lastEdited: 'a',
+      elements: {},
+
+      init() {
+        this.elements = {
+          aValue: document.getElementById('temp-a-value'),
+          aUnit: document.getElementById('temp-a-unit'),
+          bValue: document.getElementById('temp-b-value'),
+          bUnit: document.getElementById('temp-b-unit'),
+          swapBtn: document.getElementById('temp-swap'),
+        };
+
+        this.syncBFromA();
+        this.bindEvents();
+      },
+
+      bindEvents() {
+        this.elements.aValue.addEventListener('input', () => {
+          this.lastEdited = 'a';
+          this.syncBFromA();
+        });
+        this.elements.bValue.addEventListener('input', () => {
+          this.lastEdited = 'b';
+          this.syncAFromB();
+        });
+        this.elements.aUnit.addEventListener('change', () => {
+          if (this.lastEdited === 'b') this.syncBFromA();
+          else this.syncBFromA();
+        });
+        this.elements.bUnit.addEventListener('change', () => {
+          if (this.lastEdited === 'a') this.syncBFromA();
+          else this.syncAFromB();
+        });
+        this.elements.swapBtn.addEventListener('click', () => this.swap());
+      },
+
+      swap() {
+        const aUnit = this.elements.aUnit.value;
+        const bUnit = this.elements.bUnit.value;
+        const aVal = this.elements.aValue.value;
+        const bVal = this.elements.bValue.value;
+
+        this.elements.aUnit.value = bUnit;
+        this.elements.bUnit.value = aUnit;
+        this.elements.aValue.value = bVal;
+        this.elements.bValue.value = aVal;
+      },
+
+      syncBFromA() {
+        const result = MathUtils.convertTemperature(
+          this.elements.aValue.value,
+          this.elements.aUnit.value,
+          this.elements.bUnit.value
+        );
+        if (result !== null) {
+          this.elements.bValue.value = this.formatTemp(result);
+        }
+      },
+
+      syncAFromB() {
+        const result = MathUtils.convertTemperature(
+          this.elements.bValue.value,
+          this.elements.bUnit.value,
+          this.elements.aUnit.value
+        );
+        if (result !== null) {
+          this.elements.aValue.value = this.formatTemp(result);
+        }
+      },
+
+      formatTemp(n) {
+        const rounded = Math.round(n * 1e6) / 1e6;
+        return Number.isInteger(rounded) ? String(rounded) : rounded.toString();
+      },
+    };
+
+    /* ==========================================================================
+       APP SHELL — Navigation & initialization
+       ========================================================================== */
+
+    const App = {
+      init() {
+        this.bindNavigation();
+        ScientificCalculator.init();
+        CurrencyConverter.init();
+        TemperatureConverter.init();
+        this.bindKeyboard();
+      },
+
+      bindNavigation() {
+        const tabs = document.querySelectorAll('.nav-tab');
+        const panels = {
+          scientific: document.getElementById('panel-scientific'),
+          currency: document.getElementById('panel-currency'),
+          temperature: document.getElementById('panel-temperature'),
+        };
+
+        tabs.forEach((tab) => {
+          tab.addEventListener('click', () => {
+            const mode = tab.dataset.mode;
+            tabs.forEach((t) => {
+              t.classList.toggle('active', t === tab);
+              t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+            });
+            Object.entries(panels).forEach(([key, panel]) => {
+              panel.classList.toggle('active', key === mode);
+            });
+          });
+        });
+      },
+
+      bindKeyboard() {
+        document.addEventListener('keydown', (e) => {
+          const scientificPanel = document.getElementById('panel-scientific');
+          if (!scientificPanel.classList.contains('active')) return;
+
+          const key = e.key;
+          if (/^\d$/.test(key)) {
+            ScientificCalculator.handleButton({ action: 'digit', value: key });
+            ScientificCalculator.updateDisplay();
+          } else if (key === '.') {
+            ScientificCalculator.handleButton({ action: 'decimal' });
+            ScientificCalculator.updateDisplay();
+          } else if (key === '+') {
+            ScientificCalculator.handleButton({ action: 'operator', value: '+' });
+            ScientificCalculator.updateDisplay();
+          } else if (key === '-') {
+            ScientificCalculator.handleButton({ action: 'operator', value: '−' });
+            ScientificCalculator.updateDisplay();
+          } else if (key === '*') {
+            ScientificCalculator.handleButton({ action: 'operator', value: '×' });
+            ScientificCalculator.updateDisplay();
+          } else if (key === '/') {
+            e.preventDefault();
+            ScientificCalculator.handleButton({ action: 'operator', value: '÷' });
+            ScientificCalculator.updateDisplay();
+          } else if (key === 'Enter' || key === '=') {
+            ScientificCalculator.handleButton({ action: 'equals' });
+            ScientificCalculator.updateDisplay();
+          } else if (key === 'Escape') {
+            ScientificCalculator.handleButton({ action: 'clear' });
+            ScientificCalculator.updateDisplay();
+          } else if (key === 'Backspace') {
+            ScientificCalculator.handleButton({ action: 'backspace' });
+            ScientificCalculator.updateDisplay();
+          } else if (key === '(' || key === ')') {
+            ScientificCalculator.handleButton({ action: 'insert', value: key });
+            ScientificCalculator.updateDisplay();
+          }
+        });
+      },
+    };
+
+    document.addEventListener('DOMContentLoaded', () => App.init());
+  </script>
+</body>
+</html>
